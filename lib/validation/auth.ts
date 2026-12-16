@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { emailSchema, passwordSchema } from "./index";
 
+export { emailSchema };
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Enter your password"),

@@ -114,6 +114,10 @@ Tests apply every migration to a fresh PGlite database, verify `agencies_public`
 
 Auth screens live in `app/(auth)`: agency picker, worker/admin/supervisor login, forgot/reset password, and forced set-new-password. `proxy.ts` enforces role-based route access and redirects unauthenticated users to the right login. Login errors are generic and attempts are rate limited. The chosen agency is remembered in local storage and a matching cookie so the server can verify it.
 
+## Owner tools and seed data (Step 5)
+
+The owner-only page `/owner` creates an agency and invites its first admin. The owner never sees or sets a password; the invite link is generated server-side and sent with Resend. `npm run db:seed` loads two demo agencies, each with an admin, five workers, two clients and sample shifts. The seed uses deterministic IDs so it can be run repeatedly.
+
 ## Security notes
 
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.

@@ -164,7 +164,7 @@ export async function changePasswordAction(
   const admin = createAdminClient();
   await admin
     .from("profiles")
-    .update({ must_change_password: false })
+    .update({ must_change_password: false, status: "active" })
     .eq("id", data.user.id);
 
   const store = await cookies();

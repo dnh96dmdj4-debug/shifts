@@ -118,6 +118,10 @@ Auth screens live in `app/(auth)`: agency picker, worker/admin/supervisor login,
 
 The owner-only page `/owner` creates an agency and invites its first admin. The owner never sees or sets a password; the invite link is generated server-side and sent with Resend. `npm run db:seed` loads two demo agencies, each with an admin, five workers, two clients and sample shifts. The seed uses deterministic IDs so it can be run repeatedly.
 
+## Admin workers (Step 6)
+
+`/admin/workers` provides searchable worker management: add, edit, suspend/reactivate, resend invites, CSV import with preview/error report, and private photo upload at `agency_id/worker_id/photo`. Worker creation runs in a server action: it creates the Auth user with a temporary password, profile, worker details, forces a password change, generates an invite link, and sends it with Resend. The temporary password is never displayed or stored after sending.
+
 ## Security notes
 
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.

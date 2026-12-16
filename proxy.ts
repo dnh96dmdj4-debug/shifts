@@ -77,7 +77,10 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (!user || !role || !active) {
+  const mayFinishInvite =
+    !!user && !!role && mustChange && pathname === "/set-new-password";
+
+  if ((!user || !role || !active) && !mayFinishInvite) {
     const required = requiredRoleForPath(pathname);
     if (required || pathname === "/set-new-password") {
       const login = loginForRole(required ?? "worker");

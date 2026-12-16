@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { approveTimesheetAction } from "@/lib/admin/timesheet-actions";
 import type { TimesheetItem } from "@/lib/admin/timesheets";
 import { TimesheetHoursForm } from "@/components/admin/timesheet-hours-form";
@@ -11,13 +14,32 @@ function statusTone(status: TimesheetItem["status"]) {
 }
 
 export function TimesheetsTable({ timesheets }: { timesheets: TimesheetItem[] }) {
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const approvedIds = timesheets
+    .filter((timesheet) => timesheet.status === "approved")
+    .map((timesheet) => timesheet.bookingId);
+
+  function toggle(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   return (
-    <form action="/api/timesheets/export" method="get" className="space-y-4">
-      <div className="flex justify-end">
-        <Button type="submit" variant="secondary">
-          Export approved
+    <div className="space-y-4">
+      <form action="/api/timesheets/export" method="get" className="flex justify-end">
+        {approvedIds
+          .filter((id) => selected.has(id))
+          .map((id) => (
+            <input key={id} type="hidden" name="id" value={id} />
+          ))}
+        <Button type="submit" variant="secondary" disabled={selected.size === 0}>
+          Export selected
         </Button>
-      </div>
+      </form>
 
       <Card className="p-0">
         {timesheets.length === 0 ? (
@@ -41,8 +63,8 @@ export function TimesheetsTable({ timesheets }: { timesheets: TimesheetItem[] })
                     {timesheet.status === "approved" ? (
                       <input
                         type="checkbox"
-                        name="id"
-                        value={timesheet.bookingId}
+                        checked={selected.has(timesheet.bookingId)}
+                        onChange={() => toggle(timesheet.bookingId)}
                         aria-label={`Export timesheet for ${timesheet.workerName ?? "worker"}`}
                       />
                     ) : null}
@@ -104,6 +126,6 @@ export function TimesheetsTable({ timesheets }: { timesheets: TimesheetItem[] })
           </Table>
         )}
       </Card>
-    </form>
+    </div>
   );
 }

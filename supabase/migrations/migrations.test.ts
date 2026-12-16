@@ -90,4 +90,36 @@ describe("supabase migrations", () => {
       record_id: payslipId,
     });
   });
+
+  it("allows one payslip per worker and pay period", async () => {
+    const agencyId = "11111111-1111-4111-8111-111111111111";
+    const workerId = "22222222-2222-4222-8222-222222222222";
+
+    await db.query(`insert into auth.users (id) values ($1)`, [workerId]);
+    await db.query(
+      `insert into public.agencies (id, name, slug) values ($1, 'Test Agency', 'test-agency')`,
+      [agencyId],
+    );
+    await db.query(
+      `insert into public.profiles (id, agency_id, role, full_name, status)
+       values ($1, $2, 'worker', 'Test Worker', 'active')`,
+      [workerId, agencyId],
+    );
+
+    await db.query(
+      `insert into public.payslips
+         (agency_id, worker_id, period_start, period_end, file_path)
+       values ($1, $2, '2026-01-01', '2026-01-31', 'one.pdf')`,
+      [agencyId, workerId],
+    );
+
+    await expect(
+      db.query(
+        `insert into public.payslips
+           (agency_id, worker_id, period_start, period_end, file_path)
+         values ($1, $2, '2026-01-01', '2026-01-31', 'two.pdf')`,
+        [agencyId, workerId],
+      ),
+    ).rejects.toThrow(/payslips_worker_period_unique/);
+  });
 });

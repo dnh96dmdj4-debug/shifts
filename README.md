@@ -2,7 +2,7 @@
 
 Rota is a multi-agency shift platform for UK staffing agencies (working name). It supports agency admins, workers, and site supervisors with role-based access, QR check-in, timesheets, and payslips.
 
-This repository is being built step by step. Steps 1–11 are complete.
+This repository is being built step by step. Steps 1–12 are complete.
 
 ## Stack
 
@@ -142,6 +142,10 @@ Workers get a locally generated QR code from `/api/qr`; it rotates every 30 seco
 ## Timesheets (Step 11)
 
 `/admin/timesheets` lists timesheets with worker, client, shift, check-in/out times and status. Admins can adjust hours, which marks attendance as adjusted and returns the timesheet to pending, then approve it. Approved timesheets can be exported as CSV from `/api/timesheets/export`; export records an `export_batch_id` and sets status to exported. Workers see their hours and status under Check-in.
+
+## Payslips (Step 12)
+
+Admins upload PDF payslips at `/admin/payslips` with worker, pay period, gross and net pay. Files go to a private `payslips` bucket at `agency_id/worker_id/period_start_period_end.pdf`, capped at 5 MB. One payslip is allowed per worker and period. Workers see only their own payslips and open each via a one-hour signed URL generated on the server.
 
 ## Security notes
 

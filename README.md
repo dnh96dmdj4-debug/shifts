@@ -1,0 +1,120 @@
+# Rota
+
+Rota is a multi-agency shift platform for UK staffing agencies (working name). It supports agency admins, workers, and site supervisors with role-based access, QR check-in, timesheets, and payslips.
+
+This repository is being built step by step. **Step 1 (project setup)** is complete.
+
+## Stack
+
+- Next.js (App Router) + TypeScript
+- Tailwind CSS
+- Supabase (Postgres, Auth, Storage, RLS) — London region
+- Vitest + Testing Library
+- ESLint + Prettier
+
+## Local setup
+
+### 1. Prerequisites
+
+- Node.js 20+ (recommended: Node 22)
+- npm
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure environment variables
+
+Copy the example file and fill in values:
+
+```bash
+cp .env.example .env.local
+```
+
+Required variables:
+
+- `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon/public key
+- `SUPABASE_SERVICE_ROLE_KEY` — Supabase service role key (**server-only, never expose to browser**)
+- `QR_SIGNING_SECRET` — long random secret for QR check-in tokens
+- `RESEND_API_KEY` — Resend email API key
+- `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` — Web Push VAPID keys
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — public VAPID key exposed to the browser
+
+Do not commit `.env.local` or any real secrets.
+
+### 4. Run the app
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Scripts
+
+- `npm run dev` — start local dev server
+- `npm run build` — production build
+- `npm run start` — run production build
+- `npm run lint` — ESLint
+- `npm run typecheck` — TypeScript type check
+- `npm run test` — Vitest tests
+- `npm run format` — Prettier write
+- `npm run format:check` — Prettier check
+- `npm run db:types` — regenerate `lib/supabase/database.types.ts` from SQL migrations
+
+## Project structure
+
+```text
+app/
+  (admin)/        # Admin area (desktop-first)
+  (auth)/         # Sign-in / password flows
+  (supervisor)/   # Supervisor scan-only flow (mobile-first)
+  (worker)/       # Worker app (mobile-first)
+components/
+  ui/             # Small design system (Button, Input, Card, Tag, Table, Toast, Tabs)
+  pwa/            # PWA client helpers
+lib/
+  csv/            # CSV helpers (export-safe)
+  qr/             # QR token signing/verification (server-side)
+  supabase/       # Supabase clients (browser, server, server-only admin)
+  validation/     # Shared zod schemas
+public/
+  icons/          # PWA icons
+  sw.js           # Placeholder service worker
+supabase/
+  migrations/     # SQL migrations (Step 2+)
+```
+
+## Supabase clients
+
+- `lib/supabase/browser.ts` — browser client using public anon key.
+- `lib/supabase/server.ts` — server client using cookies (SSR / server actions / route handlers).
+- `lib/supabase/admin.ts` — **server-only** service-role client. It imports `server-only` and must never be imported from client components.
+- `lib/supabase/database.types.ts` — generated TypeScript types from the SQL schema.
+
+## Database schema (Step 2)
+
+Migrations live in `supabase/migrations/`:
+
+- `0001_types.sql` — enums and local test roles
+- `0002_tables.sql` — all tenant tables with `agency_id`, keys, and constraints
+- `0003_indexes_view.sql` — indexes and the `agencies_public` view
+- `0004_triggers.sql` — `updated_at` maintenance and audit triggers
+
+Tests apply every migration to a fresh PGlite database, verify `agencies_public` exposes only `name`, `slug`, and `logo_path`, and verify audit logging on payslip updates.
+
+## Security notes
+
+- Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.
+- Privileged actions must run in server actions or route handlers.
+- Validate all input with zod.
+- RLS and tenant isolation are implemented in Step 2/3.
+
+## PWA
+
+- Manifest: `app/manifest.ts`
+- Service worker placeholder: `public/sw.js` (no personal data caching)
+- Full offline/install polish comes in Step 14.

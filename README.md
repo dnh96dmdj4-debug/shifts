@@ -2,7 +2,7 @@
 
 Rota is a multi-agency shift platform for UK staffing agencies (working name). It supports agency admins, workers, and site supervisors with role-based access, QR check-in, timesheets, and payslips.
 
-This repository is being built step by step. Steps 1–8 are complete.
+This repository is being built step by step. Steps 1–9 are complete.
 
 ## Stack
 
@@ -130,6 +130,10 @@ The owner-only page `/owner` creates an agency and invites its first admin. The 
 ## Shifts (Step 8)
 
 `/admin/shifts` lists shifts with booking counts and status. Admins can create, edit, publish/unpublish, cancel and duplicate shifts. Shift times are entered in UK local time and converted to UTC with `lib/time/london.ts`, so daylight saving is handled correctly. All writes verify the client belongs to the admin's agency.
+
+## Worker shift app (Step 9)
+
+The mobile-first worker area has a bottom navigation bar. `/shifts` shows booked and available shifts; instant bookings are confirmed straight away and approval bookings become pending. Workers can cancel a booking before the shift starts, and `/availability` stores recurring morning/afternoon/night slots. All worker actions verify the worker's agency, shift status and slot capacity server-side.
 
 ## Security notes
 

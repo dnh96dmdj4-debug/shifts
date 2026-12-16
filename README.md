@@ -2,7 +2,7 @@
 
 Rota is a multi-agency shift platform for UK staffing agencies (working name). It supports agency admins, workers, and site supervisors with role-based access, QR check-in, timesheets, and payslips.
 
-This repository is being built step by step. **Step 1 (project setup)** is complete.
+This repository is being built step by step. Steps 1–7 are complete.
 
 ## Stack
 
@@ -64,6 +64,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - `npm run format` — Prettier write
 - `npm run format:check` — Prettier check
 - `npm run db:types` — regenerate `lib/supabase/database.types.ts` from SQL migrations
+- `npm run db:seed` — load reusable demo agencies, workers, clients and shifts
 
 ## Project structure
 
@@ -121,6 +122,10 @@ The owner-only page `/owner` creates an agency and invites its first admin. The 
 ## Admin workers (Step 6)
 
 `/admin/workers` provides searchable worker management: add, edit, suspend/reactivate, resend invites, CSV import with preview/error report, and private photo upload at `agency_id/worker_id/photo`. Worker creation runs in a server action: it creates the Auth user with a temporary password, profile, worker details, forces a password change, generates an invite link, and sends it with Resend. The temporary password is never displayed or stored after sending.
+
+## Clients and supervisors (Step 7)
+
+`/admin/clients` manages client sites and their active status. `/admin/supervisors` creates site supervisors with a client assignment, resets their password, and suspends/reactivates them. Supervisor creation validates that the client belongs to the admin's agency, so a supervisor can never be attached to another tenant.
 
 ## Security notes
 

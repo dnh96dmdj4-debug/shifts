@@ -1,21 +1,26 @@
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import { ScanForm } from "@/components/supervisor/scan-form";
+import { getSupervisorContext } from "@/lib/supervisor/context";
 
 export const metadata = { title: "Scan check-in" };
+export const instant = false;
 
-export default function ScanPage() {
+export default async function ScanPage() {
+  const ctx = await getSupervisorContext();
+  if (!ctx) {
+    return (
+      <main className="p-6 text-sm text-stone-600">Supervisor access required.</main>
+    );
+  }
+
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-16">
-      <Card>
-        <CardHeader>
-          <CardTitle>Scan check-in</CardTitle>
-          <CardDescription>
-            Scan a worker QR code to confirm their arrival or finish time.
-          </CardDescription>
-        </CardHeader>
-        <p className="text-sm text-stone-600">
-          QR scanning will be connected in a later step.
-        </p>
-      </Card>
+    <main className="mx-auto w-full max-w-md space-y-5 px-6 py-8">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">
+          Scan check-in
+        </h1>
+        <p className="text-sm text-stone-600">Signed in as {ctx.fullName}.</p>
+      </div>
+      <ScanForm />
     </main>
   );
 }

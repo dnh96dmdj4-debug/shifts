@@ -12,6 +12,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(process.cwd(), "."),
+      "server-only": path.resolve(process.cwd(), "test", "server-only.ts"),
     },
   },
 });

@@ -1,18 +1,17 @@
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import { QrCode } from "@/components/worker/qr-code";
 
 export const metadata = { title: "Check-in" };
 
 export default function CheckInPage() {
   return (
-    <main className="mx-auto w-full max-w-lg px-4 py-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Check-in</CardTitle>
-          <CardDescription>
-            Show your QR code to a supervisor when you arrive at a shift.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+    <main className="mx-auto w-full max-w-lg space-y-5 px-4 py-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Check-in</h1>
+        <p className="text-sm text-stone-600">
+          Show your code when you arrive and finish a shift.
+        </p>
+      </div>
+      <QrCode />
     </main>
   );
 }

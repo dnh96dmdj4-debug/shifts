@@ -106,6 +106,10 @@ Migrations live in `supabase/migrations/`:
 
 Tests apply every migration to a fresh PGlite database, verify `agencies_public` exposes only `name`, `slug`, and `logo_path`, and verify audit logging on payslip updates.
 
+## Row Level Security (Step 3)
+
+`0005_rls.sql` enables RLS on every tenant table and adds `current_agency_id()` / `current_role()` helpers. Workers can only access their own data and published shifts in their agency; admins are scoped to their agency; supervisors have no direct table reads; the owner role has no direct read access. Triggers block role/agency changes and restrict worker profile updates to safe fields. `rls.test.ts` proves cross-tenant, cross-worker, role escalation, and supervisor isolation.
+
 ## Security notes
 
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.

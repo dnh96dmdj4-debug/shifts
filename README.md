@@ -110,6 +110,10 @@ Tests apply every migration to a fresh PGlite database, verify `agencies_public`
 
 `0005_rls.sql` enables RLS on every tenant table and adds `current_agency_id()` / `current_role()` helpers. Workers can only access their own data and published shifts in their agency; admins are scoped to their agency; supervisors have no direct table reads; the owner role has no direct read access. Triggers block role/agency changes and restrict worker profile updates to safe fields. `rls.test.ts` proves cross-tenant, cross-worker, role escalation, and supervisor isolation.
 
+## Authentication (Step 4)
+
+Auth screens live in `app/(auth)`: agency picker, worker/admin/supervisor login, forgot/reset password, and forced set-new-password. `proxy.ts` enforces role-based route access and redirects unauthenticated users to the right login. Login errors are generic and attempts are rate limited. The chosen agency is remembered in local storage and a matching cookie so the server can verify it.
+
 ## Security notes
 
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.

@@ -122,4 +122,36 @@ describe("supabase migrations", () => {
       ),
     ).rejects.toThrow(/payslips_worker_period_unique/);
   });
+
+  it("only allows relative notification links", async () => {
+    const agencyId = "11111111-1111-4111-8111-111111111111";
+    const workerId = "22222222-2222-4222-8222-222222222222";
+
+    await db.query(`insert into auth.users (id) values ($1)`, [workerId]);
+    await db.query(
+      `insert into public.agencies (id, name, slug) values ($1, 'Test Agency', 'test-agency')`,
+      [agencyId],
+    );
+    await db.query(
+      `insert into public.profiles (id, agency_id, role, full_name, status)
+       values ($1, $2, 'worker', 'Test Worker', 'active')`,
+      [workerId, agencyId],
+    );
+
+    await db.query(
+      `insert into public.notifications
+         (agency_id, profile_id, type, title, body, href)
+       values ($1, $2, 'message', 'Update', 'Hello', '/shifts')`,
+      [agencyId, workerId],
+    );
+
+    await expect(
+      db.query(
+        `insert into public.notifications
+           (agency_id, profile_id, type, title, body, href)
+         values ($1, $2, 'message', 'Update', 'Hello', 'https://example.com')`,
+        [agencyId, workerId],
+      ),
+    ).rejects.toThrow(/notifications_href_relative/);
+  });
 });

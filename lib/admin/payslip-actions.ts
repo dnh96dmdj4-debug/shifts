@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminContext } from "@/lib/admin/context";
+import { notifyWorkers } from "@/lib/push/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deletePayslipFile, uploadPayslip } from "@/lib/storage/payslips";
 import { payslipIdSchema, payslipUploadSchema } from "@/lib/validation/payslips";
@@ -71,6 +72,13 @@ export async function uploadPayslipAction(
       error: error instanceof Error ? error.message : "Could not upload payslip",
     };
   }
+
+  await notifyWorkers(ctx.agencyId, [parsed.data.workerId], {
+    type: "payslip",
+    title: "New payslip",
+    body: `Your payslip for ${parsed.data.periodStart} to ${parsed.data.periodEnd} is ready.`,
+    href: "/payslips",
+  });
 
   revalidatePath("/admin/payslips");
   return { success: "Payslip uploaded." };

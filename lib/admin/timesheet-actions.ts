@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminContext } from "@/lib/admin/context";
+import { notifyWorkers } from "@/lib/push/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { timesheetHoursSchema, timesheetStatusSchema } from "@/lib/validation/timesheets";
 
@@ -57,7 +58,7 @@ export async function approveTimesheetAction(formData: FormData): Promise<void> 
   if (!parsed.success) return;
 
   const admin = createAdminClient();
-  await admin
+  const { error } = await admin
     .from("timesheets")
     .update({
       status: parsed.data.status,
@@ -66,6 +67,26 @@ export async function approveTimesheetAction(formData: FormData): Promise<void> 
     })
     .eq("booking_id", parsed.data.bookingId)
     .eq("agency_id", ctx.agencyId);
+
+  if (error) return;
+
+  if (parsed.data.status === "approved") {
+    const { data: booking } = await admin
+      .from("shift_bookings")
+      .select("worker_id")
+      .eq("id", parsed.data.bookingId)
+      .eq("agency_id", ctx.agencyId)
+      .maybeSingle();
+
+    if (booking) {
+      await notifyWorkers(ctx.agencyId, [booking.worker_id], {
+        type: "timesheet_approved",
+        title: "Timesheet approved",
+        body: "Your timesheet has been approved.",
+        href: "/check-in",
+      });
+    }
+  }
 
   revalidatePath("/admin/timesheets");
 }

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getAdminContext } from "@/lib/admin/context";
 import { getShift } from "@/lib/admin/shifts";
+import { notifyAllWorkers } from "@/lib/push/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { londonLocalToIso } from "@/lib/time/london";
 import {
@@ -152,11 +153,25 @@ export async function setShiftStatusAction(formData: FormData): Promise<void> {
   if (!parsed.success) return;
 
   const admin = createAdminClient();
-  await admin
+  const { error } = await admin
     .from("shifts")
     .update({ status: parsed.data.status })
     .eq("id", parsed.data.shiftId)
     .eq("agency_id", ctx.agencyId);
+
+  if (error) return;
+
+  if (parsed.data.status === "published") {
+    const shift = await getShift(ctx.agencyId, parsed.data.shiftId);
+    if (shift) {
+      await notifyAllWorkers(ctx.agencyId, {
+        type: "shift_published",
+        title: "New shift published",
+        body: `${shift.title} is now available to book.`,
+        href: `/shifts/${shift.id}`,
+      });
+    }
+  }
 
   revalidatePath("/admin/shifts");
   revalidatePath(`/admin/shifts/${parsed.data.shiftId}`);

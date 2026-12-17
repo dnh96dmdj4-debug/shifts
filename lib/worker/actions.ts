@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getWorkerContext } from "@/lib/worker/context";
+import { notifyWorkers } from "@/lib/push/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   availabilitySchema,
@@ -24,7 +25,7 @@ export async function bookShiftAction(
   const admin = createAdminClient();
   const { data: shift } = await admin
     .from("shifts")
-    .select("id, agency_id, status, slots, booking_mode, start_at")
+    .select("id, agency_id, status, slots, booking_mode, start_at, title")
     .eq("id", parsed.data.shiftId)
     .eq("agency_id", ctx.agencyId)
     .eq("status", "published")
@@ -61,6 +62,13 @@ export async function bookShiftAction(
   );
 
   if (error) return { error: "Could not book this shift" };
+
+  await notifyWorkers(ctx.agencyId, [ctx.userId], {
+    type: "booking",
+    title: status === "confirmed" ? "Booking confirmed" : "Booking requested",
+    body: `${shift.title} ${status === "confirmed" ? "is confirmed." : "is waiting for your agency to confirm."}`,
+    href: `/shifts/${shift.id}`,
+  });
 
   revalidatePath("/shifts");
   revalidatePath(`/shifts/${shift.id}`);

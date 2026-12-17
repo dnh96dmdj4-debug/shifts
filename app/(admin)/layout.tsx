@@ -26,6 +26,9 @@ export default function AdminAreaLayout({ children }: { children: React.ReactNod
               <Link href="/admin/timesheets" className="hover:text-stone-900">
                 Timesheets
               </Link>
+              <Link href="/admin/notifications" className="hover:text-stone-900">
+                Notifications
+              </Link>
               <Link href="/admin/payslips" className="hover:text-stone-900">
                 Payslips
               </Link>

@@ -33,6 +33,9 @@ export default function AdminAreaLayout({ children }: { children: React.ReactNod
               <Link href="/admin/payslips" className="hover:text-stone-900">
                 Payslips
               </Link>
+              <Link href="/admin/audit" className="hover:text-stone-900">
+                Audit
+              </Link>
             </nav>
           </div>
           <SignOutButton />

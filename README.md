@@ -2,7 +2,7 @@
 
 Rota is a multi-agency shift platform for UK staffing agencies (working name). It supports agency admins, workers, and site supervisors with role-based access, QR check-in, timesheets, and payslips.
 
-This repository is being built step by step. Steps 1–14 are complete.
+This repository is being built step by step. Steps 1–15 are complete.
 
 ## Stack
 
@@ -161,6 +161,12 @@ Generate VAPID keys with `npm run push:keys` and set `VAPID_PUBLIC_KEY`, `VAPID_
 - Install prompt: shown in worker and admin layouts when the browser supports it
 
 No authenticated pages, API responses, or personal data are cached.
+
+## Admin operations (Step 15)
+
+- Dashboard at `/admin` shows active workers, published shifts, pending bookings, and pending timesheets.
+- Shift detail pages show bookings; admins can confirm or decline pending approval requests.
+- Audit log at `/admin/audit` shows recent sensitive changes recorded by database triggers.
 
 ## Security notes
 

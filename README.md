@@ -2,7 +2,7 @@
 
 Rota is a multi-agency shift platform for UK staffing agencies (working name). It supports agency admins, workers, and site supervisors with role-based access, QR check-in, timesheets, and payslips.
 
-This repository is being built step by step. Steps 1–15 are complete.
+This repository is being built step by step. Steps 1–16 are complete.
 
 ## Stack
 
@@ -65,6 +65,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - `npm run format:check` — Prettier check
 - `npm run db:types` — regenerate `lib/supabase/database.types.ts` from SQL migrations
 - `npm run db:seed` — load reusable demo agencies, workers, clients and shifts
+- `npm run push:keys` — generate a VAPID key pair for Web Push
 
 ## Project structure
 
@@ -84,7 +85,7 @@ lib/
   validation/     # Shared zod schemas
 public/
   icons/          # PWA icons
-  sw.js           # Placeholder service worker
+  sw.js           # Offline shell, push messages and notification clicks
 supabase/
   migrations/     # SQL migrations (Step 2+)
 ```
@@ -104,6 +105,10 @@ Migrations live in `supabase/migrations/`:
 - `0002_tables.sql` — all tenant tables with `agency_id`, keys, and constraints
 - `0003_indexes_view.sql` — indexes and the `agencies_public` view
 - `0004_triggers.sql` — `updated_at` maintenance and audit triggers
+- `0005_rls.sql` — tenant and role policies
+- `0006_storage.sql` — private worker, payslip and logo buckets
+- `0007_payslip_unique.sql` — one payslip per worker and period
+- `0008_notification_href.sql` — constrained relative notification links
 
 Tests apply every migration to a fresh PGlite database, verify `agencies_public` exposes only `name`, `slug`, and `logo_path`, and verify audit logging on payslip updates.
 
@@ -167,6 +172,13 @@ No authenticated pages, API responses, or personal data are cached.
 - Dashboard at `/admin` shows active workers, published shifts, pending bookings, and pending timesheets.
 - Shift detail pages show bookings; admins can confirm or decline pending approval requests.
 - Audit log at `/admin/audit` shows recent sensitive changes recorded by database triggers.
+
+## Production readiness (Step 16)
+
+- Accessible error, global error and 404 pages give users a clear recovery path. A health check is available at `/api/health`.
+- `app/robots.ts` tells search engines not to index this private app.
+- Production responses include security headers: a Content Security Policy, `nosniff`, a strict referrer policy, a restrictive permissions policy and frame denial. The CSP allows Supabase origins and is omitted in development to avoid breaking local tooling.
+- Deploy to Vercel with the project's environment variables set. Supabase should remain in the London region. Run the full check suite and apply all SQL migrations before the first release.
 
 ## Security notes
 

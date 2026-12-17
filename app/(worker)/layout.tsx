@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BottomNav } from "@/components/worker/bottom-nav";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 
 export default function WorkerAreaLayout({ children }: { children: React.ReactNode }) {
@@ -13,6 +14,9 @@ export default function WorkerAreaLayout({ children }: { children: React.ReactNo
           <SignOutButton />
         </div>
       </header>
+      <div className="mx-auto w-full max-w-lg px-4 pt-4">
+        <InstallPrompt />
+      </div>
       {children}
       <BottomNav />
     </div>

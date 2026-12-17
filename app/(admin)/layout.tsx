@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 
 export default function AdminAreaLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -37,6 +38,9 @@ export default function AdminAreaLayout({ children }: { children: React.ReactNod
           <SignOutButton />
         </div>
       </header>
+      <div className="mx-auto w-full max-w-6xl px-6 pt-6">
+        <InstallPrompt />
+      </div>
       {children}
     </div>
   );

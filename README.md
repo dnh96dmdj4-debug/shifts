@@ -2,7 +2,7 @@
 
 Rota is a multi-agency shift platform for UK staffing agencies (working name). It supports agency admins, workers, and site supervisors with role-based access, QR check-in, timesheets, and payslips.
 
-This repository is being built step by step. Steps 1–12 are complete.
+This repository is being built step by step. Steps 1–14 are complete.
 
 ## Stack
 
@@ -147,15 +147,24 @@ Workers get a locally generated QR code from `/api/qr`; it rotates every 30 seco
 
 Admins upload PDF payslips at `/admin/payslips` with worker, pay period, gross and net pay. Files go to a private `payslips` bucket at `agency_id/worker_id/period_start_period_end.pdf`, capped at 5 MB. One payslip is allowed per worker and period. Workers see only their own payslips and open each via a one-hour signed URL generated on the server.
 
+## Web Push (Step 13)
+
+Workers can turn notifications on from `/profile`. The service worker shows push messages and opens the linked page on click. Admins can send an agency-wide message from `/admin/notifications`. The app also stores notifications in the database and sends them automatically when a shift is published, a worker books, a timesheet is approved, or a payslip is uploaded.
+
+Generate VAPID keys with `npm run push:keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, and `NEXT_PUBLIC_APP_URL`.
+
+## PWA (Step 14)
+
+- Manifest: `app/manifest.ts`
+- Service worker: `public/sw.js` caches only the offline shell and safe static assets
+- Offline page: `/offline`
+- Install prompt: shown in worker and admin layouts when the browser supports it
+
+No authenticated pages, API responses, or personal data are cached.
+
 ## Security notes
 
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.
 - Privileged actions must run in server actions or route handlers.
 - Validate all input with zod.
 - RLS and tenant isolation are implemented in Step 2/3.
-
-## PWA
-
-- Manifest: `app/manifest.ts`
-- Service worker placeholder: `public/sw.js` (no personal data caching)
-- Full offline/install polish comes in Step 14.

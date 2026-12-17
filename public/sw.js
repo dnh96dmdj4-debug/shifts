@@ -1,11 +1,26 @@
 /* Rota service worker.
- * Step 13: handles Web Push messages and notification clicks.
- * Step 14: add offline shell and safe static-asset caching (never cache personal data).
+ * - Handles Web Push messages and notification clicks.
+ * - Caches a small offline shell and safe static assets only.
+ * - Never caches API responses or authenticated page data.
  */
-const VERSION = "rota-shell-v1";
+const VERSION = "rota-shell-v2";
+const OFFLINE_URL = "/offline";
+const PRECACHE = [
+  OFFLINE_URL,
+  "/manifest.webmanifest",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-512-maskable.png",
+];
 
-self.addEventListener("install", () => {
-  self.skipWaiting();
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(VERSION);
+      await cache.addAll(PRECACHE);
+      await self.skipWaiting();
+    })(),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -20,10 +35,59 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Network-first pass-through by default. No personal/API data is cached.
+function isStaticAsset(url) {
+  return (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/icons/") ||
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === "/sw.js"
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  event.respondWith(fetch(event.request));
+
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
+
+  if (isStaticAsset(url)) {
+    event.respondWith(
+      (async () => {
+        const cached = await caches.match(event.request);
+        const network = fetch(event.request)
+          .then(async (response) => {
+            if (response.ok) {
+              const cache = await caches.open(VERSION);
+              await cache.put(event.request, response.clone());
+            }
+            return response;
+          })
+          .catch(() => null);
+
+        return cached || (await network) || Response.error();
+      })(),
+    );
+    return;
+  }
+
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        try {
+          return await fetch(event.request);
+        } catch {
+          return (
+            (await caches.match(OFFLINE_URL)) ||
+            new Response("Offline", {
+              status: 503,
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+            })
+          );
+        }
+      })(),
+    );
+  }
 });
 
 self.addEventListener("push", (event) => {
@@ -59,11 +123,16 @@ self.addEventListener("notificationclick", (event) => {
 
   event.waitUntil(
     (async () => {
-      const clients = await self.clients.matchAll({ type: "window" });
+      const clients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
       for (const client of clients) {
         if ("focus" in client) {
           await client.focus();
-          await client.navigate(href);
+          if ("navigate" in client) {
+            await client.navigate(href);
+          }
           return;
         }
       }

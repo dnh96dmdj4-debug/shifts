@@ -446,6 +446,11 @@ begin
   return false;
 end $$;
 revoke execute on function public.hit_rate_limit(text, int, int) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.hit_rate_limit(text, int, int) to service_role;
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- Row Level Security

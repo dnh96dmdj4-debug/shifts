@@ -17,9 +17,9 @@ Stack: Next.js 14 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Au
    - `QR_SIGNING_SECRET`: run `openssl rand -hex 32`.
    - `RESEND_API_KEY` and `EMAIL_FROM` (optional locally; without Resend, Supabase's built-in reset emails are used).
    - VAPID keys for push: run `npx web-push generate-vapid-keys`. Put the public key in both `VAPID_PUBLIC_KEY` and `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
-3. Create the database. Either:
+3. Create the database by applying every file in `supabase/migrations` in order. Either:
    - **Supabase CLI**: `npx supabase link --project-ref YOUR_REF` then `npx supabase db push`, or
-   - **Dashboard**: open SQL editor, paste `supabase/migrations/20261220000000_init.sql`, run it.
+   - **Dashboard**: open SQL editor, paste each file in `supabase/migrations` in name order and run it.
 4. In Supabase → Authentication → URL configuration, set the Site URL to your app URL and add `http://localhost:3000/**` and your production URL to Redirect URLs.
 5. Load demo data (two agencies, admins, five workers each, clients, supervisors, shifts):
    ```bash

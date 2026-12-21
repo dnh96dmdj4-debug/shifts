@@ -16,18 +16,22 @@ export default async function ShiftsPage({ searchParams }: { searchParams: { tab
   const tabs = [{ href: '/shifts', label: 'Available' }, { href: '/shifts?tab=mine', label: 'My shifts' }, { href: '/shifts?tab=past', label: 'Past shifts' }];
   const current = tab === 'available' ? '/shifts' : `/shifts?tab=${tab}`;
 
-  const { data: myBookings } = await sb.from('shift_bookings').select('id, status, shift_id').eq('worker_id', me.id);
+  let openQ = sb.from('shifts').select('id, title, start_at, end_at, pay_rate, slots, booking_mode, unpaid_break_minutes, clients(name)')
+    .eq('status', 'published').gt('start_at', nowIso).order('start_at').limit(100);
+  if (searchParams.date) {
+    const start = new Date(`${searchParams.date}T00:00:00Z`);
+    openQ = openQ.gte('start_at', start.toISOString()).lt('start_at', new Date(start.getTime() + 86400000).toISOString());
+  }
+  // Load my bookings and (on the Available tab) open shifts at the same time.
+  const [{ data: myBookings }, open] = await Promise.all([
+    sb.from('shift_bookings').select('id, status, shift_id').eq('worker_id', me.id),
+    tab === 'available' ? openQ : Promise.resolve({ data: null }),
+  ]);
   const mine = new Map((myBookings ?? []).filter((b) => !['cancelled', 'declined'].includes(b.status)).map((b) => [b.shift_id, b]));
 
   let body: React.ReactNode;
   if (tab === 'available') {
-    let q = sb.from('shifts').select('id, title, start_at, end_at, pay_rate, slots, booking_mode, unpaid_break_minutes, clients(name)')
-      .eq('status', 'published').gt('start_at', nowIso).order('start_at').limit(100);
-    if (searchParams.date) {
-      const start = new Date(`${searchParams.date}T00:00:00Z`);
-      q = q.gte('start_at', start.toISOString()).lt('start_at', new Date(start.getTime() + 86400000).toISOString());
-    }
-    const { data } = await q;
+    const { data } = open;
     const rows = ((data ?? []) as unknown as Row[]).filter((s) => !mine.has(s.id));
     const { data: counts } = rows.length ? await sb.rpc('shift_counts', { p_ids: rows.map((r) => r.id) }) : { data: [] };
     const filled = new Map(((counts ?? []) as { shift_id: string; confirmed: number }[]).map((c) => [c.shift_id, c.confirmed]));

@@ -1,18 +1,21 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
-const AREAS: { prefix: string; roles: string[]; login: string }[] = [
-  { prefix: '/owner', roles: ['owner'], login: '/admin/login' },
-  { prefix: '/admin', roles: ['admin'], login: '/admin/login' },
-  { prefix: '/scan', roles: ['supervisor'], login: '/supervisor/login' },
-  { prefix: '/shifts', roles: ['worker'], login: '/agency' },
-  { prefix: '/availability', roles: ['worker'], login: '/agency' },
-  { prefix: '/checkin', roles: ['worker'], login: '/agency' },
-  { prefix: '/payslips', roles: ['worker'], login: '/agency' },
-  { prefix: '/profile', roles: ['worker'], login: '/agency' },
-  { prefix: '/notifications', roles: ['worker'], login: '/agency' },
+/**
+ * Keeps the Supabase session fresh and sends signed-out visitors to the right login.
+ * Role checks happen in each layout and page (requireRole), so this stays to one quick auth check.
+ */
+const AREAS: { prefix: string; login: string }[] = [
+  { prefix: '/owner', login: '/admin/login' },
+  { prefix: '/admin', login: '/admin/login' },
+  { prefix: '/scan', login: '/supervisor/login' },
+  { prefix: '/shifts', login: '/agency' },
+  { prefix: '/availability', login: '/agency' },
+  { prefix: '/checkin', login: '/agency' },
+  { prefix: '/payslips', login: '/agency' },
+  { prefix: '/profile', login: '/agency' },
+  { prefix: '/notifications', login: '/agency' },
 ];
-const HOME: Record<string, string> = { owner: '/owner', admin: '/admin', worker: '/shifts', supervisor: '/scan' };
 const PUBLIC = ['/admin/login'];
 
 export async function middleware(req: NextRequest) {
@@ -27,31 +30,20 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await sb.auth.getUser();
   const path = req.nextUrl.pathname;
-  if (PUBLIC.includes(path)) return res;
-  const area = AREAS.find((a) => path === a.prefix || path.startsWith(a.prefix + '/'));
-  if (!area) return res;
+  const area = PUBLIC.includes(path) ? null : AREAS.find((a) => path === a.prefix || path.startsWith(a.prefix + '/'));
 
-  if (!user) {
+  // Refreshes the session cookie if needed. Verified locally when the project uses asymmetric keys.
+  const { data } = await sb.auth.getClaims();
+  if (area && !data?.claims?.sub) {
     const url = req.nextUrl.clone();
     url.pathname = area.login;
     url.search = `?next=${encodeURIComponent(path + req.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
-  const { data: p } = await sb.from('profiles').select('role, status, must_change_password').eq('id', user.id).maybeSingle();
-  const to = (pathname: string) => {
-    const url = req.nextUrl.clone();
-    url.pathname = pathname;
-    url.search = '';
-    return NextResponse.redirect(url);
-  };
-  if (!p || p.status === 'suspended') return to('/suspended');
-  if (p.must_change_password) return to('/set-password');
-  if (!area.roles.includes(p.role)) return to(HOME[p.role] ?? '/');
   return res;
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons|manifest.webmanifest|sw.js|offline.html).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.png|icons|manifest.webmanifest|sw.js|offline.html|api/qr).*)'],
 };

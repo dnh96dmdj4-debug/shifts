@@ -32,7 +32,12 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
       (area === 'supervisor' && p.role === 'supervisor'));
   if (!allowed) {
     await sb.auth.signOut();
-    return { error: area === 'worker' ? GENERIC : 'Check your email and password.' };
+    // The password was correct, so it is safe to say which door to use.
+    if (p?.status === 'suspended') return { error: 'This account is paused. Contact your agency.' };
+    const where: Record<string, string> = { worker: 'Worker login', admin: 'Agency admin login', owner: 'Agency admin login', supervisor: 'Site supervisor login' };
+    if (p && area === 'worker' && p.role === 'worker') return { error: 'This account belongs to a different agency. Tap Change and pick your agency.' };
+    if (p) return { error: `This is a ${p.role} account. Go back and use ${where[p.role]}.` };
+    return { error: 'This account is not set up in Rota yet. Contact your agency.' };
   }
   if (p!.status === 'invited') await db.from('profiles').update({ status: 'active' }).eq('id', data.user.id);
   if (p!.must_change_password) redirect('/set-password');

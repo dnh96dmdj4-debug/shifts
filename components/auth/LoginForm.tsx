@@ -13,7 +13,7 @@ export function LoginForm({ area, agency = '', next = '' }: { area: 'worker' | '
       <input type="hidden" name="agency" value={agency} />
       <input type="hidden" name="next" value={next} />
       {state?.error && <Notice tone="error">{state.error}</Notice>}
-      <Field label="Email"><Input name="email" type="email" autoComplete="email" inputMode="email" required /></Field>
+      <Field label="Email"><Input name="email" type="email" autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required /></Field>
       <Field label="Password"><Input name="password" type="password" autoComplete="current-password" required /></Field>
       <SubmitButton variant="primary" full pendingText="Signing in">Sign in</SubmitButton>
       {area === 'admin' ? (

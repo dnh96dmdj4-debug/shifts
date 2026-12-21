@@ -10,6 +10,7 @@ export type Profile = {
   status: 'invited' | 'active' | 'suspended';
   must_change_password: boolean;
   client_id: string | null;
+  deleted_at?: string | null;
 };
 export type Shift = {
   id: string;

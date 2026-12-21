@@ -1,142 +1,53 @@
-/* Rota service worker.
- * - Handles Web Push messages and notification clicks.
- * - Caches a small offline shell and safe static assets only.
- * - Never caches API responses or authenticated page data.
- */
-const VERSION = "rota-shell-v2";
-const OFFLINE_URL = "/offline";
-const PRECACHE = [
-  OFFLINE_URL,
-  "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/icon-512-maskable.png",
-];
+// Rota service worker. Caches static assets only, never personal data or API responses.
+const VERSION = 'rota-v1';
+const SHELL = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png'];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(VERSION);
-      await cache.addAll(PRECACHE);
-      await self.skipWaiting();
-    })(),
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)),
-      );
-      await self.clients.claim();
-    })(),
-  );
-});
-
-function isStaticAsset(url) {
-  return (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname === "/manifest.webmanifest" ||
-    url.pathname === "/sw.js"
-  );
-}
-
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-
-  const url = new URL(event.request.url);
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
 
-  if (isStaticAsset(url)) {
-    event.respondWith(
-      (async () => {
-        const cached = await caches.match(event.request);
-        const network = fetch(event.request)
-          .then(async (response) => {
-            if (response.ok) {
-              const cache = await caches.open(VERSION);
-              await cache.put(event.request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => null);
-
-        return cached || (await network) || Response.error();
-      })(),
+  // Static build assets: cache first.
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+    e.respondWith(
+      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(VERSION).then((c) => c.put(req, copy));
+        return res;
+      })),
     );
     return;
   }
-
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      (async () => {
-        try {
-          return await fetch(event.request);
-        } catch {
-          return (
-            (await caches.match(OFFLINE_URL)) ||
-            new Response("Offline", {
-              status: 503,
-              headers: { "Content-Type": "text/plain; charset=utf-8" },
-            })
-          );
-        }
-      })(),
-    );
+  // Pages: always network, offline page as fallback. Nothing personal is stored.
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).catch(() => caches.match('/offline.html')));
   }
 });
 
-self.addEventListener("push", (event) => {
-  let payload = { title: "Rota", body: "You have a new update.", href: "/shifts" };
+self.addEventListener('push', (e) => {
+  let data = { title: 'Rota', body: 'You have a new update.', url: '/notifications' };
+  try { data = { ...data, ...e.data.json() }; } catch {}
+  e.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: '/icons/icon-192.png', badge: '/icons/maskable-192.png', data: { url: data.url } }));
+});
 
-  if (event.data) {
-    try {
-      const parsed = event.data.json();
-      payload = {
-        title: typeof parsed.title === "string" ? parsed.title : payload.title,
-        body: typeof parsed.body === "string" ? parsed.body : payload.body,
-        href: typeof parsed.href === "string" ? parsed.href : payload.href,
-      };
-    } catch {
-      payload.body = event.data.text();
-    }
-  }
-
-  event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      tag: "rota-update",
-      data: { href: payload.href },
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ('focus' in c) { c.navigate(url); return c.focus(); }
+      return self.clients.openWindow(url);
     }),
-  );
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const href = event.notification.data?.href || "/shifts";
-
-  event.waitUntil(
-    (async () => {
-      const clients = await self.clients.matchAll({
-        type: "window",
-        includeUncontrolled: true,
-      });
-      for (const client of clients) {
-        if ("focus" in client) {
-          await client.focus();
-          if ("navigate" in client) {
-            await client.navigate(href);
-          }
-          return;
-        }
-      }
-      await self.clients.openWindow(href);
-    })(),
   );
 });

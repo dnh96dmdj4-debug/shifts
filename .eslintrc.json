@@ -1,0 +1,11 @@
+{
+  "extends": ["next/core-web-vitals"],
+  "overrides": [
+    {
+      "files": ["components/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{ "group": ["@/lib/supabase/admin", "@/lib/server/*"], "message": "Server-only. Load data in a server component or server action." }] }]
+      }
+    }
+  ]
+}

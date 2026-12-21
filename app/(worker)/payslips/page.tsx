@@ -1,67 +1,49 @@
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui";
-import { getWorkerContext } from "@/lib/worker/context";
-import { getMyPayslips } from "@/lib/worker/payslips";
+import { requireRole } from '@/lib/server/auth';
+import { supabaseServer } from '@/lib/supabase/server';
+import { Card, Empty } from '@/components/ui';
+import { fmtDate, gbp, weekStart } from '@/lib/format';
 
-export const metadata = { title: "Payslips" };
-export const instant = false;
+export const metadata = { title: 'Payslips' };
 
 export default async function PayslipsPage() {
-  const ctx = await getWorkerContext();
-  if (!ctx) {
-    return <main className="p-6 text-sm text-stone-600">Worker access required.</main>;
-  }
-
-  const payslips = await getMyPayslips(ctx.agencyId, ctx.userId);
-
+  const me = await requireRole('worker');
+  const sb = supabaseServer();
+  const ws = new Date(`${weekStart()}T00:00:00Z`);
+  const we = new Date(ws.getTime() + 7 * 86400000);
+  const [{ data: slips }, { data: week }] = await Promise.all([
+    sb.from('payslips').select('id, period_start, period_end, gross, net').eq('worker_id', me.id).order('period_end', { ascending: false }),
+    sb.from('shift_bookings').select('timesheets(hours, status), shifts!inner(pay_rate, start_at)')
+      .eq('worker_id', me.id).eq('status', 'confirmed')
+      .gte('shifts.start_at', ws.toISOString()).lt('shifts.start_at', we.toISOString()),
+  ]);
+  const total = (slips ?? []).reduce((a, p) => a + Number(p.net), 0);
+  type W = { timesheets: { hours: number; status: string } | { hours: number; status: string }[] | null; shifts: { pay_rate: number } };
+  const thisWeek = ((week ?? []) as unknown as W[]).reduce((a, r) => {
+    const t = Array.isArray(r.timesheets) ? r.timesheets[0] : r.timesheets;
+    return t && ['pending', 'approved'].includes(t.status) ? a + Number(t.hours) * Number(r.shifts.pay_rate) : a;
+  }, 0);
   return (
-    <main className="mx-auto w-full max-w-lg space-y-5 px-4 py-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Payslips</h1>
-        <p className="text-sm text-stone-600">
-          Open your payslips with a private link that expires after an hour.
-        </p>
+    <>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight">Payslips</h1>
+      <div className="mb-6 grid grid-cols-2 gap-2.5">
+        <Card><p className="text-xs text-stone-500">Total income</p><p className="mt-1 text-2xl font-semibold tracking-tight">{gbp(total)}</p><p className="text-[11px] text-stone-500">Net, from payslips</p></Card>
+        <Card><p className="text-xs text-stone-500">This week</p><p className="mt-1 text-2xl font-semibold tracking-tight">{gbp(thisWeek)}</p><p className="text-[11px] text-stone-500">Estimate before tax</p></Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Your payslips</CardTitle>
-          <CardDescription>Listed by pay period, newest first.</CardDescription>
-        </CardHeader>
-
-        <div className="space-y-3">
-          {payslips.length === 0 ? (
-            <p className="text-sm text-stone-500">No payslips yet.</p>
-          ) : (
-            payslips.map((payslip) => (
-              <div
-                key={payslip.id}
-                className="flex items-center justify-between gap-3 rounded-md border border-stone-200 p-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-stone-900">
-                    {payslip.periodStart} to {payslip.periodEnd}
-                  </p>
-                  <p className="text-xs text-stone-500">
-                    Net pay £{payslip.net.toFixed(2)}
-                  </p>
+      {!slips?.length ? <Empty>Your payslips will appear here when your agency uploads them.</Empty> : (
+        <ul className="grid gap-2.5">
+          {slips.map((p) => (
+            <li key={p.id}>
+              <Card className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">{fmtDate(p.period_start)} to {fmtDate(p.period_end)}</p>
+                  <p className="text-sm text-stone-500">Net {gbp(p.net)} · Gross {gbp(p.gross)}</p>
                 </div>
-                {payslip.url ? (
-                  <a
-                    href={payslip.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 text-sm text-stone-900 underline"
-                  >
-                    Open
-                  </a>
-                ) : (
-                  <span className="shrink-0 text-xs text-stone-500">Unavailable</span>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      </Card>
-    </main>
+                <a href={`/api/payslips/${p.id}`} className="inline-flex min-h-[40px] items-center rounded-lg border border-stone-200 px-3 text-sm font-medium">Download</a>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

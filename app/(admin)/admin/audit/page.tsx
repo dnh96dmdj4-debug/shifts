@@ -1,58 +1,33 @@
-import { Card, Table, TBody, TD, TH, THead, TR } from "@/components/ui";
-import { getAuditLog } from "@/lib/admin/audit";
-import { getAdminContext } from "@/lib/admin/context";
-import { formatLondonDateTime } from "@/lib/time/london";
+import { requireRole } from '@/lib/server/auth';
+import { supabaseServer } from '@/lib/supabase/server';
+import { Empty, PageHead, Table } from '@/components/ui';
+import { fmtDateTime } from '@/lib/format';
 
-export const metadata = { title: "Audit log" };
-export const instant = false;
+export const metadata = { title: 'Audit log' };
 
-export default async function AuditPage() {
-  const ctx = await getAdminContext();
-  if (!ctx) {
-    return <main className="p-6 text-sm text-stone-600">Admin access required.</main>;
-  }
-
-  const entries = await getAuditLog(ctx.agencyId);
-
+export default async function Audit() {
+  await requireRole('admin');
+  const sb = supabaseServer();
+  const { data } = await sb.from('audit_log').select('id, action, table_name, record_id, reason, actor_id, created_at, before, after').order('created_at', { ascending: false }).limit(200);
+  const actors = [...new Set((data ?? []).map((r) => r.actor_id).filter(Boolean))] as string[];
+  const { data: people } = actors.length ? await sb.from('profiles').select('id, full_name').in('id', actors) : { data: [] };
+  const name = new Map((people ?? []).map((p) => [p.id, p.full_name]));
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-6 py-10">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">
-          Audit log
-        </h1>
-        <p className="text-sm text-stone-600">
-          Sensitive changes to attendance, timesheets and payslips are recorded here.
-        </p>
-      </div>
-
-      <Card className="p-0">
-        {entries.length === 0 ? (
-          <p className="p-5 text-sm text-stone-500">No audit entries yet.</p>
-        ) : (
-          <Table>
-            <THead>
-              <TR>
-                <TH>When</TH>
-                <TH>Action</TH>
-                <TH>Table</TH>
-                <TH>Record</TH>
-                <TH>Actor</TH>
-              </TR>
-            </THead>
-            <TBody>
-              {entries.map((entry) => (
-                <TR key={entry.id}>
-                  <TD>{formatLondonDateTime(entry.createdAt)}</TD>
-                  <TD>{entry.action}</TD>
-                  <TD>{entry.tableName}</TD>
-                  <TD className="font-mono text-xs">{entry.recordId}</TD>
-                  <TD className="font-mono text-xs">{entry.actorId ?? "System"}</TD>
-                </TR>
-              ))}
-            </TBody>
-          </Table>
-        )}
-      </Card>
-    </main>
+    <>
+      <PageHead title="Audit log" sub="Every change to attendance, timesheets and payslips, and every manual time edit with its reason." />
+      {!data?.length ? <Empty>Nothing recorded yet.</Empty> : (
+        <Table head={['When', 'Who', 'What', 'Reason', 'Details']}>
+          {data.map((r) => (
+            <tr key={r.id} className="align-top">
+              <td className="whitespace-nowrap">{fmtDateTime(r.created_at)}</td>
+              <td>{r.actor_id ? name.get(r.actor_id) ?? 'Staff' : 'System'}</td>
+              <td>{r.action.replace(/_/g, ' ')} · {r.table_name}</td>
+              <td>{r.reason ?? '-'}</td>
+              <td><details><summary className="cursor-pointer text-sm underline">Show</summary><pre className="mt-2 max-w-md overflow-auto rounded bg-stone-50 p-2 text-[11px]">{JSON.stringify({ before: r.before, after: r.after }, null, 2)}</pre></details></td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </>
   );
 }

@@ -1,20 +1,14 @@
-import "server-only";
-
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "./database.types";
-import { getServerSupabaseEnv } from "./env";
+import 'server-only';
+import { createClient } from '@supabase/supabase-js';
+import { SUPABASE_URL } from '@/lib/env';
 
 /**
- * Service-role Supabase client. Server-only: never import this from client code.
- * Bypasses RLS - use only for privileged actions in server actions/route handlers.
+ * Service-role client. Bypasses RLS. Only import from server actions and
+ * route handlers, and always scope queries by the caller's agency_id.
+ * The 'server-only' import makes the build fail if a client file imports this.
  */
-export function createAdminClient() {
-  const { NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = getServerSupabaseEnv();
-
-  return createClient<Database>(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
+export function supabaseAdmin() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set');
+  return createClient(SUPABASE_URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }

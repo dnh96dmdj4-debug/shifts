@@ -1,20 +1,22 @@
-import { NextResponse } from "next/server";
-import { createQrToken } from "@/lib/qr";
-import { getWorkerContext } from "@/lib/worker/context";
+import { NextResponse } from 'next/server';
+import QRCode from 'qrcode';
+import { getProfile } from '@/lib/server/auth';
+import { nextCheckin } from '@/lib/server/checkin';
+import { signQr, QR_TTL_SECONDS } from '@/lib/qr/token';
+import { APP_URL } from '@/lib/env';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const ctx = await getWorkerContext();
-  if (!ctx) {
-    return NextResponse.json({ error: "Worker access required" }, { status: 403 });
-  }
-
-  try {
-    const { token, expiresAt } = createQrToken(ctx.agencyId, ctx.userId);
-    return NextResponse.json(
-      { token, expiresAt },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  } catch {
-    return NextResponse.json({ error: "QR signing is not configured" }, { status: 500 });
-  }
+  const me = await getProfile();
+  if (!me || me.role !== 'worker' || me.status === 'suspended') return NextResponse.json({ error: 'unauthorised' }, { status: 401 });
+  const next = await nextCheckin(me.id);
+  if (!next) return NextResponse.json({ none: true }, { headers: { 'Cache-Control': 'no-store' } });
+  const token = signQr({ b: next.bookingId, w: me.id, t: next.type });
+  const url = `${APP_URL}/scan?t=${token}`;
+  const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1c1917', light: '#ffffff' } });
+  return NextResponse.json(
+    { svg, type: next.type, ttl: QR_TTL_SECONDS, checkedInAt: next.checkedInAt },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }

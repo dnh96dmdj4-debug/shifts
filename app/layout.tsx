@@ -1,59 +1,30 @@
-import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
-import { ToastProvider } from "@/components/ui/toast";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
+import './globals.css';
+import { Toast } from '@/components/ui/Toast';
+import { RegisterSW } from '@/components/pwa/RegisterSW';
 
 export const metadata: Metadata = {
-  title: {
-    default: "Rota",
-    template: "%s | Rota",
-  },
-  description:
-    "Rota is a simple shift platform for UK staffing agencies, workers, and site supervisors.",
-  applicationName: "Rota",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "Rota",
-  },
-  formatDetection: {
-    telephone: false,
-  },
+  title: { default: 'Rota', template: '%s · Rota' },
+  description: 'Shift booking for staffing agencies.',
+  appleWebApp: { capable: true, title: 'Rota', statusBarStyle: 'default' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
 };
+export const viewport: Viewport = { themeColor: '#1c1917', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
-export const viewport: Viewport = {
-  themeColor: "#1c1917",
-  width: "device-width",
-  initialScale: 1,
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en-GB"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <ToastProvider>
-          <ServiceWorkerRegister />
-          {children}
-        </ToastProvider>
+    <html lang="en-GB">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+      </head>
+      <body className="font-sans">
+        {children}
+        <Suspense><Toast /></Suspense>
+        <RegisterSW />
       </body>
     </html>
   );

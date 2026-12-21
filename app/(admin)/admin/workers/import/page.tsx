@@ -1,24 +1,9 @@
-import Link from "next/link";
-import { Button } from "@/components/ui";
-import { WorkerImportForm } from "@/components/admin/worker-import-form";
+import { requireRole } from '@/lib/server/auth';
+import { Card, PageHead, ButtonLink } from '@/components/ui';
+import { ImportWorkersForm } from '@/components/admin/forms';
 
-export const metadata = { title: "Import workers" };
-
-export default function ImportWorkersPage() {
-  return (
-    <main className="mx-auto w-full max-w-4xl space-y-5 px-6 py-10">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-stone-900">
-            Import workers
-          </h1>
-          <p className="text-sm text-stone-600">Preview before sending invitations.</p>
-        </div>
-        <Link href="/admin/workers">
-          <Button variant="secondary">Back</Button>
-        </Link>
-      </div>
-      <WorkerImportForm />
-    </main>
-  );
+export const metadata = { title: 'Import workers' };
+export default async function ImportWorkers() {
+  await requireRole('admin');
+  return (<><ButtonLink href="/admin/workers" variant="ghost" size="sm" className="-ml-2 mb-2">Workers</ButtonLink><PageHead title="Import workers" sub="Check the preview, then import. Each worker gets an invite email." /><Card className="max-w-3xl p-5"><ImportWorkersForm /></Card></>);
 }

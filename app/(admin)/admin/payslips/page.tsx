@@ -1,36 +1,38 @@
-import { PayslipUploadForm } from "@/components/admin/payslip-upload-form";
-import { PayslipsTable } from "@/components/admin/payslips-table";
-import { getAdminContext } from "@/lib/admin/context";
-import { getPayslipWorkers, getPayslips } from "@/lib/admin/payslips";
+import { requireRole } from '@/lib/server/auth';
+import { supabaseServer } from '@/lib/supabase/server';
+import { Card, Empty, PageHead, Table } from '@/components/ui';
+import { BulkPayslipForm, PayslipForm } from '@/components/admin/forms';
+import { fmtDate, fmtDay, gbp } from '@/lib/format';
 
-export const metadata = { title: "Payslips" };
-export const instant = false;
+export const metadata = { title: 'Payslips' };
 
-export default async function PayslipsPage() {
-  const ctx = await getAdminContext();
-  if (!ctx) {
-    return <main className="p-6 text-sm text-stone-600">Admin access required.</main>;
-  }
-
-  const [workers, payslips] = await Promise.all([
-    getPayslipWorkers(ctx.agencyId),
-    getPayslips(ctx.agencyId),
+export default async function Payslips() {
+  await requireRole('admin');
+  const sb = supabaseServer();
+  const [{ data: slips }, { data: workers }] = await Promise.all([
+    sb.from('payslips').select('id, period_start, period_end, gross, net, created_at, profiles!payslips_worker_id_fkey(full_name)').order('created_at', { ascending: false }).limit(100),
+    sb.from('profiles').select('id, full_name').eq('role', 'worker').is('deleted_at', null).order('full_name'),
   ]);
-
+  type P = { id: string; period_start: string; period_end: string; gross: number; net: number; created_at: string; profiles: { full_name: string } };
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-6 py-10">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Payslips</h1>
-        <p className="text-sm text-stone-600">
-          Upload private payslips and manage the files workers can open.
-        </p>
+    <>
+      <PageHead title="Payslips" sub="Workers get a notification with no amounts in it, and download through a link that expires after 60 seconds." />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div>
+          {!slips?.length ? <Empty>No payslips uploaded yet.</Empty> : (
+            <Table head={['Worker', 'Period', 'Gross', 'Net', 'Uploaded', '']}>
+              {(slips as unknown as P[]).map((p) => (
+                <tr key={p.id}><td className="font-medium">{p.profiles.full_name}</td><td className="whitespace-nowrap">{fmtDate(p.period_start)} to {fmtDate(p.period_end)}</td><td>{gbp(p.gross)}</td><td>{gbp(p.net)}</td><td className="whitespace-nowrap">{fmtDay(p.created_at)}</td>
+                  <td><a href={`/api/payslips/${p.id}`} className="text-sm font-medium underline underline-offset-4">View</a></td></tr>
+              ))}
+            </Table>
+          )}
+        </div>
+        <div className="grid content-start gap-5">
+          <Card className="p-5"><h2 className="mb-3 font-semibold">Upload one payslip</h2><PayslipForm workers={workers ?? []} /></Card>
+          <Card className="p-5"><h2 className="mb-3 font-semibold">Bulk upload</h2><BulkPayslipForm /></Card>
+        </div>
       </div>
-
-      <PayslipUploadForm workers={workers} />
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-stone-900">Uploaded payslips</h2>
-        <PayslipsTable payslips={payslips} />
-      </section>
-    </main>
+    </>
   );
 }

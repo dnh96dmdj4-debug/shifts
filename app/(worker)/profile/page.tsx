@@ -1,108 +1,51 @@
-import {
-  Button,
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Tag,
-} from "@/components/ui";
-import { PushControls } from "@/components/pwa/push-controls";
-import { markNotificationReadAction } from "@/lib/worker/notification-actions";
-import { getNotifications, getPushSubscriptionCount } from "@/lib/worker/notifications";
-import { getWorkerContext } from "@/lib/worker/context";
-import { formatLondonDateTime } from "@/lib/time/london";
+import Link from 'next/link';
+import { requireRole } from '@/lib/server/auth';
+import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+import { Avatar, Button, Card, Field, Input } from '@/components/ui';
+import { SubmitButton } from '@/components/ui/SubmitButton';
+import { InstallHelp } from '@/components/pwa/InstallHelp';
+import { PushToggle } from '@/components/pwa/PushToggle';
+import { signOut } from '@/lib/actions/auth';
+import { savePrefs } from '@/lib/actions/worker';
 
-export const metadata = { title: "Profile" };
-export const instant = false;
+export const metadata = { title: 'Profile' };
 
 export default async function ProfilePage() {
-  const ctx = await getWorkerContext();
-  if (!ctx) {
-    return <main className="p-6 text-sm text-stone-600">Worker access required.</main>;
-  }
-
-  const [notifications, subscriptionCount] = await Promise.all([
-    getNotifications(ctx.agencyId, ctx.userId),
-    getPushSubscriptionCount(ctx.agencyId, ctx.userId),
-  ]);
-
+  const me = await requireRole('worker');
+  const { data: prefs } = await supabaseServer().from('notification_preferences').select('*').eq('profile_id', me.id).maybeSingle();
+  const photo = me.photo_path ? (await supabaseAdmin().storage.from('photos').createSignedUrl(me.photo_path, 300)).data?.signedUrl : null;
   return (
-    <main className="mx-auto w-full max-w-lg space-y-5 px-4 py-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Profile</h1>
-        <p className="text-sm text-stone-600">Signed in as {ctx.fullName}.</p>
-      </div>
+    <div className="grid gap-4">
+      <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
+      <Card className="flex items-center gap-4">
+        <Avatar name={me.full_name} src={photo} size={60} />
+        <div><p className="font-semibold">{me.full_name}</p><p className="text-sm text-stone-500">{me.email}</p><p className="text-sm text-stone-500">{me.phone}</p></div>
+      </Card>
+      <p className="-mt-2 text-xs text-stone-500">To change your name, phone or photo, contact your agency.</p>
+
+      <Card className="grid gap-3"><h2 className="font-semibold">Phone alerts</h2><PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''} /></Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Notifications</CardTitle>
-          <CardDescription>
-            Get a device notification when your agency sends an update.
-          </CardDescription>
-        </CardHeader>
-        <PushControls
-          publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null}
-          initialEnabled={subscriptionCount > 0}
-        />
+        <h2 className="mb-3 font-semibold">Notification settings</h2>
+        <form action={savePrefs} className="grid gap-3">
+          <label className="flex min-h-[44px] items-center justify-between text-[15px]">Phone alerts<input type="checkbox" name="push_enabled" defaultChecked={prefs?.push_enabled ?? true} className="h-5 w-5 accent-stone-900" /></label>
+          <label className="flex min-h-[44px] items-center justify-between text-[15px]">Emails<input type="checkbox" name="email_enabled" defaultChecked={prefs?.email_enabled ?? true} className="h-5 w-5 accent-stone-900" /></label>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Quiet from"><Input type="time" name="quiet_start" defaultValue={prefs?.quiet_start?.slice(0, 5) ?? ''} /></Field>
+            <Field label="Quiet until"><Input type="time" name="quiet_end" defaultValue={prefs?.quiet_end?.slice(0, 5) ?? ''} /></Field>
+          </div>
+          <SubmitButton>Save settings</SubmitButton>
+        </form>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Inbox</CardTitle>
-          <CardDescription>Recent messages from your agency.</CardDescription>
-        </CardHeader>
-        <div className="space-y-3">
-          {notifications.length === 0 ? (
-            <p className="text-sm text-stone-500">No messages yet.</p>
-          ) : (
-            notifications.map((notification) => (
-              <div
-                key={notification.id}
-                className="space-y-2 rounded-md border border-stone-200 p-3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-stone-900">
-                      {notification.title}
-                    </p>
-                    <p className="text-sm text-stone-600">{notification.body}</p>
-                  </div>
-                  {notification.readAt ? (
-                    <Tag tone="neutral">read</Tag>
-                  ) : (
-                    <Tag tone="warning">new</Tag>
-                  )}
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs text-stone-500">
-                    {formatLondonDateTime(notification.createdAt)}
-                  </p>
-                  {notification.href ? (
-                    <a
-                      href={notification.href}
-                      className="text-xs text-stone-900 underline"
-                    >
-                      Open
-                    </a>
-                  ) : null}
-                  {notification.readAt ? null : (
-                    <form action={markNotificationReadAction}>
-                      <input
-                        type="hidden"
-                        name="notificationId"
-                        value={notification.id}
-                      />
-                      <Button type="submit" variant="ghost" size="sm">
-                        Mark as read
-                      </Button>
-                    </form>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+      <Card className="grid gap-3"><h2 className="font-semibold">Install the app</h2><InstallHelp /></Card>
+
+      <Card className="grid gap-1">
+        <Link href="/set-password" className="flex min-h-[44px] items-center font-medium">Change password</Link>
+        <Link href="/privacy" className="flex min-h-[44px] items-center font-medium">Privacy and your data</Link>
       </Card>
-    </main>
+      <form action={signOut}><Button full>Sign out</Button></form>
+    </div>
   );
 }

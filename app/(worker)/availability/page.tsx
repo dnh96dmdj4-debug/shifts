@@ -1,37 +1,17 @@
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui";
-import { AvailabilityForm } from "@/components/worker/availability-form";
-import { getWorkerContext } from "@/lib/worker/context";
-import { getAvailability } from "@/lib/worker/availability";
+import { requireRole } from '@/lib/server/auth';
+import { supabaseServer } from '@/lib/supabase/server';
+import { AvailabilityGrid } from '@/components/worker/AvailabilityGrid';
 
-export const metadata = { title: "Availability" };
-export const instant = false;
+export const metadata = { title: 'Availability' };
 
 export default async function AvailabilityPage() {
-  const ctx = await getWorkerContext();
-  if (!ctx) {
-    return <main className="p-6 text-sm text-stone-600">Worker access required.</main>;
-  }
-
-  const initial = await getAvailability(ctx.agencyId, ctx.userId);
-
+  const me = await requireRole('worker');
+  const { data } = await supabaseServer().from('availability').select('weekday, period').eq('worker_id', me.id);
   return (
-    <main className="mx-auto w-full max-w-lg space-y-5 px-4 py-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">
-          Availability
-        </h1>
-        <p className="text-sm text-stone-600">
-          Tell us when you can normally work. You can still book outside these times.
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Regular times</CardTitle>
-          <CardDescription>Choose all that apply.</CardDescription>
-        </CardHeader>
-        <AvailabilityForm initial={initial} />
-      </Card>
-    </main>
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">Availability</h1>
+      <p className="mb-5 mt-1 text-sm text-stone-500">Tap the times you can usually work. We use this to tell you about shifts that suit you.</p>
+      <AvailabilityGrid initial={(data ?? []).map((a) => `${a.weekday}-${a.period}`)} />
+    </>
   );
 }

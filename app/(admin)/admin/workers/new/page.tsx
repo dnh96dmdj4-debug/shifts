@@ -1,17 +1,9 @@
-import { Card, CardHeader, CardTitle } from "@/components/ui";
-import { WorkerForm } from "@/components/admin/worker-form";
+import { requireRole } from '@/lib/server/auth';
+import { Card, PageHead, ButtonLink } from '@/components/ui';
+import { AddWorkerForm } from '@/components/admin/forms';
 
-export const metadata = { title: "Add worker" };
-
-export default function NewWorkerPage() {
-  return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-10">
-      <Card>
-        <CardHeader>
-          <CardTitle>Add worker</CardTitle>
-        </CardHeader>
-        <WorkerForm />
-      </Card>
-    </main>
-  );
+export const metadata = { title: 'Add worker' };
+export default async function NewWorker() {
+  await requireRole('admin');
+  return (<><ButtonLink href="/admin/workers" variant="ghost" size="sm" className="-ml-2 mb-2">Workers</ButtonLink><PageHead title="Add worker" /><Card className="max-w-lg p-5"><AddWorkerForm /></Card></>);
 }

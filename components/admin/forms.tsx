@@ -2,7 +2,7 @@
 import { useFormState } from 'react-dom';
 import { useState } from 'react';
 import {
-  addClient, addSupervisor, addWorker, bulkPayslips, editTimes, importWorkers, updateWorker, uploadPayslip, type ActionState,
+  addClient, addSupervisor, addWorker, bulkPayslips, editTimes, importWorkers, setWorkerPassword, updateWorker, uploadPayslip, type ActionState,
 } from '@/lib/actions/admin';
 import { Field, Input, Notice, Select, Table, Textarea, Tag } from '@/components/ui';
 import { SubmitButton } from '@/components/ui/SubmitButton';
@@ -15,9 +15,10 @@ export function AddWorkerForm() {
     <form action={a} className="grid gap-4">
       <Msg s={s} />
       <Field label="Full name"><Input name="full_name" required autoComplete="off" /></Field>
-      <Field label="Email" hint="They get an email to set their own password. You never see it."><Input name="email" type="email" required /></Field>
+      <Field label="Email" hint="The worker signs in with this email."><Input name="email" type="email" required autoComplete="off" /></Field>
       <Field label="Phone"><Input name="phone" type="tel" /></Field>
-      <SubmitButton variant="primary" pendingText="Sending invite">Add and send invite</SubmitButton>
+      <Field label="Password" hint="At least 8 characters. Give it to the worker with their email."><Input name="password" type="text" minLength={8} required autoComplete="new-password" spellCheck={false} /></Field>
+      <SubmitButton variant="primary" pendingText="Adding">Add worker</SubmitButton>
     </form>
   );
 }
@@ -51,7 +52,7 @@ export function ImportWorkersForm() {
       {s?.ok?.startsWith('Imported') && <Notice tone="success">{s.ok}</Notice>}
       <form action={a} className="grid gap-4">
         {preview ? <input type="hidden" name="csv" value={s!.ok} /> : (
-          <Field label="CSV file" hint="Columns: name, email, phone. Up to 500 rows."><Input type="file" name="file" accept=".csv,text/csv" required /></Field>
+          <Field label="CSV file" hint="Columns: name, email, phone, password (8+ characters). Up to 500 rows. Delete the file after importing."><Input type="file" name="file" accept=".csv,text/csv" required /></Field>
         )}
         <input type="hidden" name="mode" value={preview ? 'import' : 'preview'} />
         <div className="flex gap-2"><SubmitButton variant="primary" pendingText="Working">{preview ? `Import ${s!.rows!.filter((r) => !r.error).length} workers` : 'Preview'}</SubmitButton></div>
@@ -64,6 +65,20 @@ export function ImportWorkersForm() {
         </Table>
       )}
     </div>
+  );
+}
+
+export function SetPasswordForm({ id }: { id: string }) {
+  const [s, a] = useFormState(setWorkerPassword, null);
+  return (
+    <form action={a} className="grid gap-2">
+      <input type="hidden" name="id" value={id} />
+      <Msg s={s} />
+      <Field label="New password" hint="At least 8 characters. The worker signs in with their email and this password.">
+        <Input name="password" type="text" minLength={8} required autoComplete="new-password" spellCheck={false} />
+      </Field>
+      <SubmitButton size="sm" variant="primary" pendingText="Saving">Set password</SubmitButton>
+    </form>
   );
 }
 

@@ -6,9 +6,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireRole } from '@/lib/server/auth';
 import { notify } from '@/lib/server/notify';
-import { sendPasswordLink } from '@/lib/actions/auth';
 import {
-  UUID, clientSchema, payslipSchema, shiftSchema, supervisorSchema, timeEditSchema, workerCsvRow, workerSchema,
+  UUID, clientSchema, newWorkerSchema, payslipSchema, setPasswordSchema, shiftSchema, supervisorSchema, timeEditSchema, workerCsvRow, workerSchema,
 } from '@/lib/validation/schemas';
 import { londonToIso, fmtDay, fmtTime, fmtDate, weekStart } from '@/lib/format';
 import { calcHours } from '@/lib/hours';
@@ -163,13 +162,13 @@ async function createUser(agencyId: string, role: 'worker' | 'supervisor' | 'adm
 
 export async function addWorker(_: ActionState, fd: FormData): Promise<ActionState> {
   const me = await requireRole('admin');
-  const p = workerSchema.safeParse(Object.fromEntries(fd));
+  const p = newWorkerSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0].message };
-  const r = await createUser(me.agency_id!, 'worker', p.data);
+  const { password, ...v } = p.data;
+  const r = await createUser(me.agency_id!, 'worker', v, password);
   if ('error' in r) return { error: r.error };
-  await sendPasswordLink(p.data.email, 'invite').catch(() => {});
   revalidatePath('/admin/workers');
-  go(`/admin/workers/${r.id}`, `Invite sent to ${p.data.email}`);
+  go(`/admin/workers/${r.id}`, `Worker added. They can sign in now with ${v.email} and the password you set.`);
   return null;
 }
 
@@ -195,26 +194,26 @@ export async function importWorkers(_: ActionState, fd: FormData): Promise<Actio
   if (!text || text.length > 500_000) return { error: 'Choose a CSV file under 500 KB.' };
   const rows = parseCsv(text.replace(/^\uFEFF/, ''));
   const head = rows[0]?.map((h) => h.trim().toLowerCase()) ?? [];
-  const ix = { name: head.findIndex((h) => h === 'name' || h === 'full_name'), email: head.indexOf('email'), phone: head.indexOf('phone') };
-  if (ix.name < 0 || ix.email < 0) return { error: 'The first row must have the columns name, email and phone.' };
+  const ix = { name: head.findIndex((h) => h === 'name' || h === 'full_name'), email: head.indexOf('email'), phone: head.indexOf('phone'), password: head.indexOf('password') };
+  if (ix.name < 0 || ix.email < 0 || ix.password < 0) return { error: 'The first row must have the columns name, email, phone and password.' };
   const seen = new Set<string>();
   const checked = rows.slice(1, 501).map((r, i) => {
-    const v = workerCsvRow.safeParse({ full_name: r[ix.name], email: r[ix.email], phone: ix.phone >= 0 ? r[ix.phone] : '' });
+    const v = workerCsvRow.safeParse({ full_name: r[ix.name], email: r[ix.email], phone: ix.phone >= 0 ? r[ix.phone] : '', password: r[ix.password] ?? '' });
     const email = (r[ix.email] ?? '').trim().toLowerCase();
     const error = !v.success ? v.error.issues[0].message : seen.has(email) ? 'Duplicate email in file' : undefined;
     seen.add(email);
-    return { line: i + 2, name: (r[ix.name] ?? '').trim(), email, phone: v.success ? v.data.phone : '', error };
+    return { line: i + 2, name: (r[ix.name] ?? '').trim(), email, phone: v.success ? v.data.phone : '', password: v.success ? v.data.password : '', error };
   });
-  if (fd.get('mode') !== 'import') return { rows: checked, ok: text };
+  const safeRows = () => checked.map(({ password: _p, ...rest }) => rest); // never send passwords back to the browser
+  if (fd.get('mode') !== 'import') return { rows: safeRows(), ok: text };
   let n = 0;
   for (const r of checked.filter((x) => !x.error)) {
-    const res = await createUser(me.agency_id!, 'worker', { full_name: r.name, email: r.email, phone: r.phone });
+    const res = await createUser(me.agency_id!, 'worker', { full_name: r.name, email: r.email, phone: r.phone }, r.password);
     if ('error' in res) { r.error = res.error; continue; }
-    await sendPasswordLink(r.email, 'invite').catch(() => {});
     n++;
   }
   revalidatePath('/admin/workers');
-  return { ok: `Imported ${n} worker${n === 1 ? '' : 's'}. Invites sent.`, rows: checked.filter((r) => r.error) };
+  return { ok: `Imported ${n} worker${n === 1 ? '' : 's'}. They can sign in with their email and password.`, rows: safeRows().filter((r) => r.error) };
 }
 
 export async function updateWorker(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -246,15 +245,18 @@ export async function setUserStatus(fd: FormData) {
   go(String(fd.get('back') ?? '/admin/workers'), status === 'suspended' ? 'Suspended. They can no longer sign in or scan.' : 'Reactivated');
 }
 
-export async function resendInvite(fd: FormData) {
+/** The agency sets a worker's password directly. The worker signs in with their email and this password. */
+export async function setWorkerPassword(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole('admin');
-  const id = UUID.parse(fd.get('id'));
-  const { data } = await supabaseServer().from('profiles').select('email').eq('id', id).single();
-  if (data?.email) {
-    await supabaseAdmin().from('profiles').update({ must_change_password: true }).eq('id', id);
-    await sendPasswordLink(data.email, 'invite').catch(() => {});
-  }
-  go(`/admin/workers/${id}`, 'Invite sent again');
+  const p = setPasswordSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const { data: w } = await supabaseServer().from('profiles').select('id, status').eq('id', p.data.id).eq('role', 'worker').maybeSingle(); // RLS: own agency only
+  if (!w) return { error: 'Worker not found' };
+  const { error } = await supabaseAdmin().auth.admin.updateUserById(w.id, { password: p.data.password, email_confirm: true });
+  if (error) return { error: 'Could not set the password. Try a longer one.' };
+  await supabaseAdmin().from('profiles').update({ must_change_password: false, ...(w.status === 'invited' ? { status: 'active' } : {}) }).eq('id', w.id);
+  revalidatePath(`/admin/workers/${w.id}`);
+  return { ok: 'Password set. Give it to the worker.' };
 }
 
 export async function uploadPhoto(fd: FormData) {

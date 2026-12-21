@@ -3,8 +3,8 @@ import { requireRole } from '@/lib/server/auth';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { Avatar, Button, ButtonLink, Card, Input, PageHead, Table, Tag } from '@/components/ui';
-import { EditWorkerForm } from '@/components/admin/forms';
-import { eraseWorker, resendInvite, setUserStatus, uploadPhoto } from '@/lib/actions/admin';
+import { EditWorkerForm, SetPasswordForm } from '@/components/admin/forms';
+import { eraseWorker, setUserStatus, uploadPhoto } from '@/lib/actions/admin';
 import { UUID } from '@/lib/validation/schemas';
 import { fmtDay, fmtTime } from '@/lib/format';
 
@@ -24,13 +24,17 @@ export default async function WorkerDetail({ params }: { params: { id: string } 
       <ButtonLink href="/admin/workers" variant="ghost" size="sm" className="-ml-2 mb-2">Workers</ButtonLink>
       <PageHead title={w.full_name} sub={w.email ?? ''} actions={<>
         <Tag status={w.status} />
-        {w.status !== 'active' && w.status !== 'suspended' && <form action={resendInvite}>{id}<Button size="sm">Resend invite</Button></form>}
         <form action={setUserStatus}>{id}<input type="hidden" name="back" value={`/admin/workers/${w.id}`} /><input type="hidden" name="status" value={w.status === 'suspended' ? 'active' : 'suspended'} />
           <Button size="sm" variant={w.status === 'suspended' ? 'primary' : 'danger'}>{w.status === 'suspended' ? 'Reactivate' : 'Suspend'}</Button></form>
       </>} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card className="p-5"><EditWorkerForm w={{ id: w.id, full_name: w.full_name, phone: w.phone, address: d.address ?? null, date_of_birth: d.date_of_birth ?? null, emergency_contact_name: d.emergency_contact_name ?? null, emergency_contact_phone: d.emergency_contact_phone ?? null, notes: d.notes ?? null }} /></Card>
         <div className="grid content-start gap-4">
+          <Card className="grid gap-2">
+            <h2 className="font-semibold">Login</h2>
+            <p className="text-sm text-stone-600">Email: <b className="font-medium text-stone-900">{w.email}</b></p>
+            <SetPasswordForm id={w.id} />
+          </Card>
           <Card className="grid gap-3">
             <div className="flex items-center gap-3"><Avatar name={w.full_name} src={photo} size={64} /><p className="text-sm text-stone-500">Supervisors see this photo when they check the worker in.</p></div>
             <form action={uploadPhoto} className="grid gap-2">{id}<Input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required /><Button size="sm">Upload photo</Button></form>

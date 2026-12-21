@@ -16,7 +16,11 @@ export function LoginForm({ area, agency = '', next = '' }: { area: 'worker' | '
       <Field label="Email"><Input name="email" type="email" autoComplete="email" inputMode="email" required /></Field>
       <Field label="Password"><Input name="password" type="password" autoComplete="current-password" required /></Field>
       <SubmitButton variant="primary" full pendingText="Signing in">Sign in</SubmitButton>
-      <Link href="/forgot" className="text-center text-sm font-medium text-stone-600 underline-offset-4 hover:underline">Forgot password</Link>
+      {area === 'admin' ? (
+        <Link href="/forgot" className="text-center text-sm font-medium text-stone-600 underline-offset-4 hover:underline">Forgot password</Link>
+      ) : (
+        <p className="text-center text-sm text-stone-500">Forgotten your password? Ask your agency to set a new one.</p>
+      )}
     </form>
   );
 }

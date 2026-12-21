@@ -45,6 +45,10 @@ Stack: Next.js 14 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Au
 The first owner account: create a user in Supabase Auth, then in SQL editor run
 `insert into profiles (id, role, full_name, email, status, must_change_password) values ('<user id>', 'owner', 'Your name', '<email>', 'active', false);`
 
+## Worker logins
+
+The agency sets each worker's login. When adding a worker (or importing a CSV with a `password` column) the admin enters the worker's email and a password of at least 8 characters and gives both to the worker. Workers sign in straight away, with no email invite. If a worker forgets, the admin sets a new password on the worker's page. Workers and supervisors have no "Forgot password" link; agency admins keep it.
+
 ## How the important parts work
 
 - **Tenant isolation:** every agency row has `agency_id`; RLS policies use `current_agency_id()` and `app_role()` (security definer helpers). Role and agency changes are blocked by a trigger for everyone except the owner and server code.

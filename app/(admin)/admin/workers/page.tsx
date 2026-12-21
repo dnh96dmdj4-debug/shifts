@@ -17,7 +17,7 @@ export default async function Workers({ searchParams }: { searchParams: { q?: st
   const photo = new Map(signed.map((s) => [s.path, s.signedUrl]));
   return (
     <>
-      <PageHead title="Workers" sub={`${data?.length ?? 0} people`} actions={<><ButtonLink href="/admin/workers/import">Import CSV</ButtonLink><ButtonLink href="/admin/workers/new" variant="primary">Add worker</ButtonLink></>} />
+      <PageHead title="Workers" sub={`${data?.length ?? 0} people · you set each worker's login`} actions={<><ButtonLink href="/admin/workers/import">Import CSV</ButtonLink><ButtonLink href="/admin/workers/new" variant="primary">Add worker</ButtonLink></>} />
       <form className="mb-4 flex flex-wrap gap-2">
         <Input name="q" defaultValue={searchParams.q} placeholder="Search name, email or phone" className="max-w-xs" aria-label="Search" />
         <Select name="status" defaultValue={searchParams.status ?? ''} className="w-auto" aria-label="Status"><option value="">All statuses</option><option value="active">Active</option><option value="invited">Invited</option><option value="suspended">Suspended</option></Select>

@@ -25,7 +25,10 @@ export const workerSchema = z.object({
   phone: phone.optional().default(''),
 });
 
-export const workerCsvRow = workerSchema;
+const loginPassword = z.string().min(8, 'Password must be at least 8 characters').max(200);
+export const newWorkerSchema = workerSchema.extend({ password: loginPassword });
+export const workerCsvRow = newWorkerSchema;
+export const setPasswordSchema = z.object({ id: z.string().uuid(), password: loginPassword });
 
 export const clientSchema = z.object({
   name: z.string().trim().min(2).max(120),

@@ -12,3 +12,14 @@ describe('validation', () => {
     expect(passwordSchema.safeParse({ password: 'abcdefghij', confirm: 'abcdefghik' }).success).toBe(false);
   });
 });
+
+import { newWorkerSchema, setPasswordSchema } from '@/lib/validation/schemas';
+describe('agency-set worker passwords', () => {
+  it('requires a password of 8 or more when adding a worker', () => {
+    expect(newWorkerSchema.safeParse({ full_name: 'Amara Okafor', email: 'a@x.co', password: 'short' }).success).toBe(false);
+    expect(newWorkerSchema.safeParse({ full_name: 'Amara Okafor', email: 'a@x.co', password: 'longenough' }).success).toBe(true);
+  });
+  it('requires a worker id and password to reset', () => {
+    expect(setPasswordSchema.safeParse({ id: 'nope', password: 'longenough' }).success).toBe(false);
+  });
+});

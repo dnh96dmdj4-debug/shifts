@@ -31,7 +31,7 @@ export function AvailabilityGrid({ initial }: { initial: string[] }) {
               const pressed = on.has(k);
               return (
                 <button key={k} type="button" aria-pressed={pressed} aria-label={`${d} ${p}`} onClick={() => toggle(k)}
-                  className={`min-h-[48px] rounded-xl border transition-colors ${pressed ? 'border-stone-900 bg-stone-900' : 'border-stone-200 bg-white'}`} />
+                  className={`tap min-h-[48px] rounded-xl border duration-200 ${pressed ? 'border-stone-900 bg-stone-900' : 'border-stone-200 bg-white'}`} />
               );
             })}
           </div>

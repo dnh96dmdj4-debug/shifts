@@ -45,11 +45,11 @@ export default async function ShiftsPage({ searchParams }: { searchParams: { tab
         </form>
         {rows.length === 0 ? <Empty>No open shifts right now. We will notify you when new ones are posted.</Empty> : (
           <ul className="grid gap-2.5">
-            {rows.map((s) => {
+            {rows.map((s, i) => {
               const left = s.slots - (filled.get(s.id) ?? 0);
               return (
-                <li key={s.id}>
-                  <Link href={`/shifts/${s.id}`} className="block rounded-2xl border border-stone-200 bg-white p-4 active:bg-stone-50">
+                <li key={s.id} className="item-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
+                  <Link href={`/shifts/${s.id}`} className="tap block rounded-2xl border border-stone-200 bg-white p-4 hover:border-stone-300 active:bg-stone-50">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="font-semibold">{s.title}</p>
@@ -84,11 +84,11 @@ export default async function ShiftsPage({ searchParams }: { searchParams: { tab
     const list = shifts.filter((s) => tab === 'past' ? byShift.get(s.id)?.status === 'confirmed' : mine.has(s.id));
     body = list.length === 0 ? <Empty>{tab === 'past' ? 'No past shifts yet.' : 'Nothing booked yet. Find a shift in Available.'}</Empty> : (
       <ul className="grid gap-2.5">
-        {list.map((s) => {
+        {list.map((s, i) => {
           const b = byShift.get(s.id)!;
           const t = tsBy.get(b.id);
           return (
-            <li key={s.id}>
+            <li key={s.id} className="item-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
               <Card>
                 <div className="flex items-start justify-between gap-3">
                   <div>

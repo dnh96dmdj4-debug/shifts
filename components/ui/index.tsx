@@ -6,7 +6,7 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; size?: 'md' | 'sm'; full?: boolean };
 const btnCls = (variant: BtnProps['variant'] = 'secondary', size: BtnProps['size'] = 'md', full?: boolean) =>
   cx(
-    'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none',
+    'tap inline-flex select-none items-center justify-center gap-2 rounded-xl font-medium disabled:opacity-50 disabled:pointer-events-none',
     size === 'md' ? 'min-h-[44px] px-4 text-[15px]' : 'min-h-[36px] px-3 text-sm rounded-lg',
     variant === 'primary' && 'bg-stone-900 text-stone-50 hover:bg-stone-800',
     variant === 'secondary' && 'bg-white text-stone-900 border border-stone-200 hover:bg-stone-50',
@@ -69,7 +69,7 @@ export function Tabs({ items, current }: { items: { href: string; label: string 
     <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist">
       {items.map((i) => (
         <Link key={i.href} href={i.href} role="tab" aria-selected={current === i.href}
-          className={cx('whitespace-nowrap rounded-full border px-3.5 py-2 text-sm', current === i.href ? 'border-stone-900 bg-stone-900 text-stone-50' : 'border-stone-200 bg-white text-stone-700')}>
+          className={cx('tap whitespace-nowrap rounded-full border px-3.5 py-2 text-sm', current === i.href ? 'border-stone-900 bg-stone-900 text-stone-50' : 'border-stone-200 bg-white text-stone-700')}>
           {i.label}
         </Link>
       ))}
@@ -89,7 +89,7 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string | 
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error' | 'success'; children: ReactNode }) {
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={cx('rounded-xl px-3 py-2.5 text-sm',
+    <div role={tone === 'error' ? 'alert' : 'status'} className={cx('fade-in rounded-xl px-3 py-2.5 text-sm',
       tone === 'error' && 'bg-red-50 text-red-800', tone === 'success' && 'bg-green-50 text-green-800', tone === 'info' && 'bg-stone-100 text-stone-700')}>
       {children}
     </div>
@@ -97,7 +97,7 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error' | 
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500">{children}</p>;
+  return <p className="fade-in rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500">{children}</p>;
 }
 
 export function PageHead({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {

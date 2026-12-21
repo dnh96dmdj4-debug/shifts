@@ -18,8 +18,8 @@ export default async function NotificationsPage() {
       </div>
       {!data?.length ? <Empty>No notifications yet.</Empty> : (
         <ul className="grid gap-2">
-          {data.map((n) => (
-            <li key={n.id}>
+          {data.map((n, i) => (
+            <li key={n.id} className="item-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
               <Card className={n.read_at ? 'opacity-70' : ''}>
                 <div className="flex items-start gap-3">
                   {!n.read_at && <span className="mt-2 h-2 w-2 flex-none rounded-full bg-stone-900" aria-label="Unread" />}

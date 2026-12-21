@@ -27,9 +27,9 @@ export function AgencyPicker({ agencies, skipRemembered, next }: { agencies: A[]
       <Input placeholder="Search agencies" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search agencies" />
       {list.length === 0 && <Empty>No agency found. Ask your agency for the right link.</Empty>}
       <ul className="grid gap-2">
-        {list.map((a) => (
-          <li key={a.slug}>
-            <button onClick={() => go(a.slug)} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 text-left font-medium hover:border-stone-400">
+        {list.map((a, i) => (
+          <li key={a.slug} className="item-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
+            <button onClick={() => go(a.slug)} className="tap flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 text-left font-medium hover:border-stone-400">
               <Avatar name={a.name} src={a.logo} size={40} />
               {a.name}
             </button>

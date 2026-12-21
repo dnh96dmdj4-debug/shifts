@@ -31,14 +31,14 @@ export default async function PayslipsPage() {
       </div>
       {!slips?.length ? <Empty>Your payslips will appear here when your agency uploads them.</Empty> : (
         <ul className="grid gap-2.5">
-          {slips.map((p) => (
-            <li key={p.id}>
+          {slips.map((p, i) => (
+            <li key={p.id} className="item-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
               <Card className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold">{fmtDate(p.period_start)} to {fmtDate(p.period_end)}</p>
                   <p className="text-sm text-stone-500">Net {gbp(p.net)} · Gross {gbp(p.gross)}</p>
                 </div>
-                <a href={`/api/payslips/${p.id}`} className="inline-flex min-h-[40px] items-center rounded-lg border border-stone-200 px-3 text-sm font-medium">Download</a>
+                <a href={`/api/payslips/${p.id}`} className="tap inline-flex min-h-[40px] items-center rounded-lg border border-stone-200 px-3 text-sm font-medium">Download</a>
               </Card>
             </li>
           ))}

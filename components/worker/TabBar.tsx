@@ -13,15 +13,18 @@ const tabs = [
 export function TabBar() {
   const path = usePathname();
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 backdrop-blur" aria-label="Main">
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/90 backdrop-blur-md" aria-label="Main">
       <ul className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-1.5">
         {tabs.map((t) => {
           const on = path === t.href || path.startsWith(t.href + '/');
           return (
             <li key={t.href}>
               <Link href={t.href} aria-current={on ? 'page' : undefined}
-                className={`flex min-h-[52px] flex-col items-center justify-center gap-1 text-[11px] ${on ? 'font-semibold text-stone-900' : 'text-stone-500'}`}>
-                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={on ? 2.1 : 1.7} strokeLinejoin="round"><path d={t.d} /></svg>
+                className={`tap flex min-h-[54px] flex-col items-center justify-center gap-1 text-[11px] transition-colors duration-200 ${on ? 'font-semibold text-stone-900' : 'text-stone-500'}`}>
+                {/* Pill behind the active icon grows in smoothly */}
+                <span className={`grid h-8 w-14 place-items-center rounded-full transition-all duration-300 [transition-timing-function:var(--ease-out)] ${on ? 'bg-stone-900 text-white' : 'bg-transparent'}`}>
+                  <svg viewBox="0 0 24 24" className={`h-[22px] w-[22px] transition-transform duration-300 ${on ? 'scale-105' : 'scale-100'}`} fill="none" stroke="currentColor" strokeWidth={on ? 2 : 1.7} strokeLinejoin="round"><path d={t.d} /></svg>
+                </span>
                 {t.label}
               </Link>
             </li>

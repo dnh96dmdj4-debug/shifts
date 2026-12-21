@@ -26,8 +26,8 @@ export default async function ScanPage({ searchParams }: { searchParams: { t?: s
       {searchParams.done ? (
         <div className="grid gap-4">
           <Card className="py-8 text-center">
-            <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-green-100 text-green-800">
-              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12l5 5 9-10" /></svg>
+            <div className="pop-in mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-green-100 text-green-800">
+              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path className="draw-check" d="M5 12l5 5 9-10" /></svg>
             </div>
             <h1 className="text-xl font-semibold">Check {searchParams.done === 'out' ? 'out' : 'in'} recorded</h1>
             <p className="mt-1 text-stone-500">{searchParams.name} · {searchParams.at ? fmtTime(searchParams.at) : ''}</p>
